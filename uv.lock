@@ -426,7 +426,7 @@ wheels = [
 [[package]]
 name = "q-fasit"
 version = "0.1.0"
-source = { git = "https://github.com/haderslev-rpa/q-fasit.git?branch=master#d0c8c7860c1e3abd1c50158a0cbdc414c2272306" }
+source = { git = "https://github.com/haderslev-rpa/q-fasit.git?branch=master#87e3e425033ed09b3ebce93e013323c79f99ff47" }
 dependencies = [
     { name = "automation-server-client" },
     { name = "playwright" },
