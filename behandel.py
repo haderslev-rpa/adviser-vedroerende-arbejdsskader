@@ -6,10 +6,12 @@ from q_fasit.api.borger import (
     opret_kommunens_markeringer,
 )
 from q_fasit.api.client import FasitApiClient
+
 from q_haderslev_vbo.automation_server.ats_find_state import find_state
 from q_haderslev_vbo.automation_server.ats_update_item_data import (
     update_item_data,
 )
+
 from q_sapa.functionality import advis_marker_faerdiggjort
 
 
@@ -29,6 +31,7 @@ async def behandel_page(
     launcher automatisk FASIT ved første API-kald og genbruger
     tokenet, så længe tokenet er gyldigt.
     """
+
     data = item.data
 
     class States:
@@ -41,6 +44,7 @@ async def behandel_page(
 
     def mangler_state(state: str, step: str) -> bool:
         states = data.get("state", [])
+
         match = next(
             (
                 existing_state
@@ -81,6 +85,7 @@ async def behandel_page(
         cpr = data["box"]["cpr"]
         tekst = data["box"]["haendelse"]
         dato = data["box"]["dato"]
+
         note_tekst = f"{dato} - {tekst}"
 
         citizen_id = await hent_borger_id(
@@ -101,11 +106,13 @@ async def behandel_page(
                 step,
                 "Kommunens markeringer blev opdateret via FASIT API",
             )
+
         else:
             reason = result.get(
                 "reason",
                 "Feltet indeholdt allerede den ønskede værdi",
             )
+
             log_step(
                 step,
                 f"Kommunens markeringer blev ikke ændret: {reason}",
