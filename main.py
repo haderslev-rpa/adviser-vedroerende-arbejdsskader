@@ -10,10 +10,19 @@ from automation_server_client import (
     Workqueue,
 )
 
+from configuration import (
+    HEADLESS,
+    FASIT_HEADLESS,
+    FASIT_CREDENTIAL_NAME,
+    FASIT_FALLBACK_LIFETIME_SECONDS,
+    FASIT_EXPIRY_MARGIN_SECONDS,
+    FASIT_CAPTURE_TIMEOUT_SECONDS,
+)
+
 from behandel import behandel_page
 from hent_adviser_fra_sapa import hent_adviser
 from q_fasit.api.client import FasitApiClient
-from q_fasit.api.token_manager import FasitTokenManager
+from q_fasit.api.session_manager import FasitSessionManager
 from q_haderslev_vbo.automation_server.ats_update_item_data import (
     update_item_data,
 )
@@ -21,19 +30,6 @@ from q_haderslev_vbo.playwright.browser_session import BrowserSession
 
 
 logger = logging.getLogger(__name__)
-
-
-# ---------------------------------------------------------------------------
-# KONFIGURATION
-# ---------------------------------------------------------------------------
-
-HEADLESS = True
-FASIT_HEADLESS = True
-
-FASIT_CREDENTIAL_NAME = "DIRXOPS"
-
-FASIT_FALLBACK_LIFETIME_SECONDS = 15 * 60
-FASIT_EXPIRY_MARGIN_SECONDS = 60
 
 
 # ---------------------------------------------------------------------------
@@ -138,6 +134,9 @@ async def process_workqueue(
 
     BrowserSession anvendes til SAPA.
     FasitApiClient anvendes til FASIT.
+
+    FasitSessionManager håndterer login,
+    autentificering og genbrug af FASIT-sessionen.
     """
     logger.info(
         "Process workqueue mode started "
@@ -150,24 +149,28 @@ async def process_workqueue(
         debug=debug,
     )
 
-    fasit_token_manager = FasitTokenManager(
+    fasit_session_manager = FasitSessionManager(
         credential_name=FASIT_CREDENTIAL_NAME,
         headless=FASIT_HEADLESS,
+        debug=debug,
         fallback_lifetime_seconds=(
             FASIT_FALLBACK_LIFETIME_SECONDS
         ),
         expiry_margin_seconds=(
             FASIT_EXPIRY_MARGIN_SECONDS
         ),
+        capture_timeout_seconds=(
+            FASIT_CAPTURE_TIMEOUT_SECONDS
+        ),
     )
 
     fasit_api_client = FasitApiClient(
-        token_manager=fasit_token_manager,
+        session_manager=fasit_session_manager,
     )
 
-    await session.start()
-
     try:
+        await session.start()
+
         for item in workqueue:
             with item:
                 data = item.data
@@ -270,9 +273,15 @@ async def process_workqueue(
                     raise
 
     finally:
-        await fasit_api_client.close()
-        await fasit_token_manager.close()
-        await session.close()
+        try:
+            await fasit_api_client.close()
+
+        finally:
+            try:
+                await fasit_session_manager.close()
+
+            finally:
+                await session.close()
 
 
 # ---------------------------------------------------------------------------
